@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nuestro calendario de adviento</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff0f4;--card:#ffffff;--ink:#5a2a3c;--soft:#a05a74;--pink:#ff7aa2;--pink2:#ffb3c9;--lock:#f6dbe4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1620;--card:#3b202c;--ink:#ffe3ec;--soft:#e8a6bd;--pink:#ff7aa2;--pink2:#c2506f;--lock:#4a2837}}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Quicksand',system-ui,sans-serif;font-weight:500;overflow-x:hidden}
+.bg{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.bg span{position:absolute;bottom:-40px;animation:up linear infinite;opacity:.5}
+@keyframes up{to{transform:translateY(-110vh) rotate(20deg)}}
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:24px 16px 48px}
+h1{font-family:'Pacifico',cursive;font-weight:400;font-size:2.1rem;line-height:1.2;text-align:center;margin:8px 0 6px;color:var(--pink)}
+.sub{text-align:center;color:var(--soft);margin:0 0 22px;font-size:1rem}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(4,1fr)}}
+.d{position:relative;aspect-ratio:1;border:0;border-radius:20px;background:var(--card);color:var(--pink);font:700 1.6rem 'Quicksand',sans-serif;box-shadow:0 4px 14px rgba(255,122,162,.25);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid var(--pink2);transition:transform .15s}
+.d:active{transform:scale(.95)}
+.d small{font-size:1.1rem}
+.d.lock{background:var(--lock);color:var(--soft);border-color:transparent;box-shadow:none;opacity:.85}
+.d.open{background:linear-gradient(135deg,var(--pink),var(--pink2));color:#fff;border-color:transparent}
+.d.today:not(.open){animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 0 8px rgba(255,122,162,.2)}}
+.ov{position:fixed;inset:0;z-index:5;background:rgba(60,20,35,.55);display:none;align-items:center;justify-content:center;padding:20px}
+.ov.on{display:flex}
+.box{background:var(--card);border-radius:28px;padding:28px 22px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3);max-height:85%;overflow-y:auto}
+.tag{display:inline-block;background:var(--pink2);color:#5a2a3c;border-radius:99px;padding:4px 14px;font-size:.85rem;font-weight:700}
+.box h2{font-family:'Pacifico',cursive;font-weight:400;color:var(--pink);margin:14px 0 8px;font-size:1.5rem}
+.box p{line-height:1.6;margin:0 0 16px;white-space:pre-line}
+.btn{display:inline-block;background:var(--pink);color:#fff;text-decoration:none;border:0;border-radius:99px;padding:12px 24px;font:700 1rem 'Quicksand',sans-serif;cursor:pointer}
+.btn.alt{background:transparent;color:var(--soft);display:block;margin:10px auto 0}
+.coupon{border:2px dashed var(--pink);border-radius:18px;padding:14px;margin:0 0 16px;color:var(--soft)}
+.coupon b{display:block;color:var(--ink);font-size:1.15rem;margin-bottom:4px}
+.foot{text-align:center;margin-top:26px;color:var(--soft);font-size:.85rem}
+.foot button{background:none;border:0;color:var(--soft);text-decoration:underline;font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<main>
+  <h1>Nuestro calendario de adviento</h1>
+  <p class="sub">24 días, 24 detallitos, 1 niño al que quiero con toda mi alma 💗</p>
+  <div class="grid" id="grid"></div>
+  <p class="foot">Cada día se abre una casilla nueva 🎄</p>
+</main>
+<div class="ov" id="ov"><div class="box" id="box"></div></div>
+
+<script>
+// ✏️ EDITA AQUÍ: t = m (mensaje), c (cupón), v (vídeo). Para vídeos pon el enlace en url.
+var YEAR = 2026;
+var ITEMS = [
+ {t:'m',h:'Empezamos',x:'Hoy empieza diciembre y yo empiezo el mes con la sonrisa más tonta del mundo. Desde aquel 14 de septiembre de 2022 mi vida cambió para siempre, mi niño hermoso. Gracias por quedarte conmigo, de verdad, que te quiero tanto.'},
+ {t:'c',h:'Cupón: merienda sorpresa',x:'Una merienda rica sorpresa preparada por mí y muchos besitos para terminar. No preguntes qué hay, tú solo ven con hambre.'},
+ {t:'m',h:'Lo mejor que me ha pasado',x:'Eres lo mejor que me ha pasado en la vida, mi vida. Lo pienso cada vez que me abrazas y todo lo malo se queda fuera. Me dan ganas de llorar de lo feliz que soy contigo.'},
+ {t:'c',h:'Cupón: skin care + té rico',x:'Noche de cuidarnos: skin care con todo el cariño del mundo y un té buenísimo que yo te preparo. Cero estrés, solo mimos.'},
+ {t:'m',h:'Cuando éramos unos niños',x:'Te conocí con 14 años, cuando éramos unos niños aprendiendo a querer. Esta canción me pone los pelos de punta y me dan ganas de llorar, porque nos marcó muchísimo y me la cantabas siempre, precioso. No me arrepiento de nada, y nadie me avisó de que ibas a ser lo mejor que me iba a pasar en la vida. Y gracias por no asustarte nunca de mí, por quererme entera. Dale al play y siéntelo conmigo. 💖',link:'https://open.spotify.com/track/2wBnZdVWa5jVpvYRfGU7rP',lt:'🎧 Pulsa y escucha'},
+ {t:'c',h:'Cupón: cita sorpresa',x:'Una cita sorpresa preparada por mí: puede ser un ramen rico, una pasta buena o unos tacos buenos buenos. Tú solo déjate llevar, que yo me encargo de todo y te miro toda la cena.'},
+ {t:'m',h:'Una canción para ti',x:'Hay una canción que dice mejor que yo todo lo que siento por ti. Es intensa, de esas que se sienten en el pecho, y habla de querer a alguien con toda el alma y estar a su lado pase lo que pase. Todo lo que siento por ti es como esta canción. Ponte los cascos, cierra los ojos y piensa en mí, mi niño.',link:'https://open.spotify.com/track/2Ch7LmS7r2Gy2kc64wv3Bz',lt:'🎧 Escúchala aquí'},
+ {t:'c',h:'Cupón: chocolate',x:'Vale por el chocolate que más te guste. Y por dejarme robarte un trocito, aunque sea de mala gana.'},
+ {t:'m',h:'Lo que pasamos',x:'Al principio lo pasamos mal, muy mal, y aun así seguimos aquí. Aprendimos, crecimos y nos elegimos una y otra vez. Y desde hace un año todo está siendo de cuento, y no cambiaría ni un solo día. Estoy muy orgullosa de nosotros, mi vida.'},
+ {t:'c',h:'Cupón: dulce sorpresa',x:'Cuando te vea te doy una cosita igual de rica que tú, jeje. No te digo qué es, pero te va a encantar.'},
+ {t:'m',h:'Quiero que lo sepas',x:'Quiero que lo sepas, mi precioso: lo estás haciendo muy bien. Sé que a veces estás mal y que hay días que pesan muchísimo, pero aun así sigues adelante y sigues siendo la persona más fuerte que conozco. Eres la persona que más admiro en este mundo. Me encanta verte crecer a mi lado y estoy tan orgullosa de ti que no me caben las palabras.\n\nEres más que suficiente, y siempre lo serás. Si hoy pesa, recuerda que no estás solo: yo estoy aquí, contigo, para lo que necesites. Te quiero con toda mi alma. 💗'},
+ {t:'c',h:'Cupón: masaje con pistola',x:'Un masaje con la pistola de bolas para esos músculos cansados. Duración: hasta que digas basta (o te quedes dormido, jeje).'},
+ {t:'c',h:'Cupón: pijamada juntos',x:'Vale por una pijamada juntos, con desayuno hecho por mí incluido para despertarnos juntitos. Tú solo tienes que venir con ganas de mimos, mi niño.'},
+ {t:'c',h:'Cupón: tarde de pelis y mimos',x:'Tarde de pelis con palomitas, manta y todos los mimos que quieras. Tú eliges la peli, yo me pego a ti.'},
+ {t:'c',h:'Cupón: día en la Warner',x:'Vale por un día entero en la Warner conmigo. Contigo la vida es como una montaña rusa: con subidas, bajadas y mil emociones, pero lo mejor es que siempre voy de tu mano. A tu lado me subo a lo que sea y hasta los looping me parecen bonitos. Grita, ríete y apriétame fuerte la mano, que yo contigo no me suelto ni en la caída más alta. 🎢'},
+ {t:'c',h:'Cupón: regalo sorpresa',x:'Te tengo preparado un regalo sorpresa. No pienso darte ni una pista, solo que lo he pensado con todo mi corazón y que te va a hacer mucha ilusión.'},
+ {t:'m',h:'Carta desde el futuro',x:'Querido tú de hoy: te escribo desde dentro de unos años. Seguimos riéndonos por tonterías, me sigues cogiendo la mano al cruzar la calle y sigues siendo mi sitio seguro. Todo lo que soñábamos salió bien. Spoiler: nos casamos, seguimos juntos y más enamorados que nunca. 💗'},
+ {t:'c',h:'Cupón: besos ilimitados',x:'Vale por todos los besos que quieras, a cualquier hora, sin límite y sin caducidad.'},
+ {t:'c',h:'Cupón: patinaje y luces de Navidad',x:'Vale por una tarde de patinaje y de ver las luces de Navidad de la manita, con muchos besitos y una papa asada riquísima para compartir, jeje. Tú solo ven con ganas de pasártelo bien conmigo, mi niño.'},
+ {t:'c',h:'Cupón: tú mandas un día',x:'Un día entero en el que se hace lo que tú digas, mi vida. Sin quejas (bueno, muy pocas, jeje).'},
+ {t:'c',h:'Cupón: noche de pizza y juegos',x:'Pizza, juegos y mucho cachondeo (aunque siempre gano yo, jeje). Plan perfecto.'},
+ {t:'c',h:'Cupón: álbum de nuestra historia',x:'Te regalo un álbum de fotos para rellenarlo juntos, con nuestros recuerdos y muchos mensajitos nuestros. Para tener nuestra historia en las manos, precioso.'},
+ {t:'m',h:'Mi muñeco de nieve',x:'Mañana es Nochebuena y hoy quiero dedicarte esta canción, mi vida. Habla de un muñeco de nieve, y yo la escucho y pienso en ti: en cómo me haces sentir el corazón calentito aunque fuera haga frío. Quiero todas las estaciones contigo: los inviernos con mantita y chocolate caliente, las primaveras de paseos, los veranos de risas y helados, y los otoños de abrazos pegaditos. Contigo cualquier estación es mi favorita, mi niño. Me imagino mil Navidades más a tu lado, y en todas me veo mirándote con esta misma carita de enamorada.\n\nGracias por quererme tal y como soy. Mi sitio favorito del mundo es tu abrazo. Dale al play y piensa en mí.\n\nY aún tenemos pendiente bailarla lento, jeje. Guárdame ese baile, que lo vamos a bailar muy pegaditos. 💗',link:'https://open.spotify.com/track/7uoFMmxln0GPXQ0AcCBXRq',lt:'🎧 Dale al play'},
+ {t:'v',h:'Mi mensaje para ti',x:'Último día, mi amor. Este vídeo es para ti, con todo lo que siento. Te quiero con toda mi alma, hoy y siempre. Feliz Navidad, mi niño. 💗',url:''}
+];
+var now=new Date(), test=(location.hash==='#prueba'), opened={};
+try{opened=JSON.parse(localStorage.getItem('adv26')||'{}')}catch(e){}
+function today(){ if(test) return 24; var y=now.getFullYear(); if(y>YEAR) return 99; if(y===YEAR&&now.getMonth()===11) return now.getDate(); return 0; }
+function save(){ try{localStorage.setItem('adv26',JSON.stringify(opened))}catch(e){} }
+var tag={m:'💌 Mensaje',c:'🎟️ Cupón',v:'🎬 Vídeo'};
+function draw(){
+  var g=document.getElementById('grid'), td=today(); g.innerHTML='';
+  ITEMS.forEach(function(it,i){
+    var n=i+1,b=document.createElement('button');
+    var cls='d'+(n>td?' lock':'')+(n===td?' today':'')+(opened[n]?' open':'');
+    b.className=cls;
+    b.innerHTML=(n>td?'<small>🔒</small>':'')+n+(opened[n]?'<small>💗</small>':(n<=td?'<small>🎁</small>':''));
+    b.onclick=function(){ n>td ? lockedMsg(n) : show(n) };
+    g.appendChild(b);
+  });
+}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function openBox(html){ var b=document.getElementById('box'); b.innerHTML=html+'<button class="btn alt" id="cl">Cerrar</button>'; document.getElementById('ov').classList.add('on'); document.getElementById('cl').onclick=close; }
+function close(){ document.getElementById('ov').classList.remove('on'); }
+function lockedMsg(n){ openBox('<span class="tag">🔒 Todavía no</span><h2>Ten paciencia</h2><p>Este es para el día '+n+', cariño, ten paciencia jeje 💖</p>'); }
+function show(n){
+  var it=ITEMS[n-1]; opened[n]=1; save();
+  var h='<span class="tag">'+tag[it.t]+' · día '+n+'</span><h2>'+esc(it.h)+'</h2>';
+  if(it.t==='c') h+='<div class="coupon"><b>'+esc(it.h.replace('Cupón: ',''))+'</b>'+esc(it.x)+'</div><p>Enséñamelo cuando quieras canjearlo 💕</p>';
+  else h+='<p>'+esc(it.x)+'</p>';
+  if(it.link) h+='<a class="btn" href="'+esc(it.link)+'" target="_blank" rel="noopener">'+it.lt+'</a>';
+  if(it.t==='v') h+= it.url ? '<a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener">▶ Ver vídeo</a>' : '<p>(Aquí irá mi vídeo 🎬)</p>';
+  openBox(h); draw();
+}
+document.getElementById('ov').onclick=function(e){ if(e.target.id==='ov') close(); };
+var bg=document.getElementById('bg'), em=['💗','💖','💕','❄️','✨'];
+for(var i=0;i<14;i++){ var s=document.createElement('span'); s.textContent=em[i%em.length]; s.style.left=(Math.random()*95)+'%'; s.style.fontSize=(14+Math.random()*16)+'px'; s.style.animationDuration=(12+Math.random()*14)+'s'; s.style.animationDelay=(-Math.random()*20)+'s'; bg.appendChild(s); }
+draw();
+</script>
+</body>
+</html>
