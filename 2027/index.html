@@ -5,23 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Calendario 2027 · iPhone 17 Pro Max</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Cal 2027" />
-  <meta id="metaTheme" name="theme-color" content="#F2F2F7" />
+  <meta id="metaTheme" name="theme-color" content="#131419" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <style>
     /* =========================================================
-       1. VARIABLES DE TEMA (CLARO POR DEFECTO ANTI-PANTALLA NEGRA)
+       1. VARIABLES DE TEMA (SOLO MODO OSCURO)
        ========================================================= */
     :root {
-      --bg: #F2F2F7;
-      --card: #FFFFFF;
-      --elev: #EFEFF4;
-      --text: #1C1C1E;
-      --muted: #6C6C70;
-      --border: #E5E5EA;
-      --header-bg: rgba(242, 242, 247, 0.92);
-      --accent: #007AFF;
+      color-scheme: dark;
+      --bg: #131419;
+      --card: #1E2028;
+      --elev: #282B36;
+      --text: #F3F4F6;
+      --muted: #9CA3AF;
+      --border: #2F3340;
+      --header-bg: rgba(19, 20, 25, 0.92);
+      --accent: #0A84FF;
       --c-dl: #F97316;
       --c-vac: #16A34A;
       --c-cumple: #EC4899;
@@ -34,17 +37,6 @@
       --c-otro-bg: rgba(59, 130, 246, 0.14);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    body.dark {
-      --bg: #131419;
-      --card: #1E2028;
-      --elev: #282B36;
-      --text: #F3F4F6;
-      --muted: #9CA3AF;
-      --border: #2F3340;
-      --header-bg: rgba(19, 20, 25, 0.92);
-      --accent: #0A84FF;
     }
 
     /* =========================================================
@@ -495,7 +487,6 @@
         </div>
         <div class="header-btns">
           <button id="btnYear" class="h-btn" type="button">Año</button>
-          <button id="btnTheme" class="h-btn" type="button" aria-label="Cambiar tema">🌙</button>
           <button id="btnAddTop" class="h-add" type="button" aria-label="Nuevo evento">+</button>
         </div>
       </div>
@@ -550,7 +541,7 @@
         </div>
         <label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600;">
           <input id="fAlarm" type="checkbox" checked style="width:20px;height:20px;" />
-          <span>Activar aviso (para exportar .ics)</span>
+          <span>Activar aviso (notificaciones y .ics)</span>
         </label>
         <button id="btnDeleteSheet" class="btn-sec" type="button" style="display:none;color:var(--c-festivo);">🗑️ Eliminar evento</button>
       </div>
@@ -598,7 +589,7 @@
          --------------------------------------------------------- */
       var YEAR = 2027;
       var DATA_KEY = 'cal2027_ios_stable_data_v1';
-      var THEME_KEY = 'cal2027_ios_stable_theme_v1';
+      var NOTIF_KEY = 'cal2027_ios_stable_notif_v1';
 
       var MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
       var MONTHS_S = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -800,7 +791,8 @@
         editKey: null,
         editId: null,
         data: null,
-        dark: false
+        notifPrefs: { autoOpen: true, lastAutoDate: '', draftTitle: '', draftBody: '', draftDelay: '0' },
+        pendingTimers: 0
       };
 
       function loadState() {
@@ -814,17 +806,27 @@
           } catch (e) {}
         }
         if (!state.data) state.data = buildDefaultData();
-        state.dark = safeGet(THEME_KEY) === 'dark';
+        var nraw = safeGet(NOTIF_KEY);
+        if (nraw) {
+          try {
+            var np = JSON.parse(nraw);
+            if (np && typeof np === 'object') {
+              state.notifPrefs.autoOpen = np.autoOpen !== false;
+              state.notifPrefs.lastAutoDate = np.lastAutoDate || '';
+              state.notifPrefs.draftTitle = np.draftTitle || '';
+              state.notifPrefs.draftBody = np.draftBody || '';
+              state.notifPrefs.draftDelay = String(np.draftDelay || '0');
+            }
+          } catch (e) {}
+        }
       }
 
       function saveData() {
         safeSet(DATA_KEY, JSON.stringify(state.data));
       }
 
-      function applyTheme() {
-        document.body.classList.toggle('dark', state.dark);
-        document.getElementById('btnTheme').textContent = state.dark ? '☀️' : '🌙';
-        document.getElementById('metaTheme').setAttribute('content', state.dark ? '#131419' : '#F2F2F7');
+      function saveNotifPrefs() {
+        safeSet(NOTIF_KEY, JSON.stringify(state.notifPrefs));
       }
 
       var toastTimer = null;
@@ -849,7 +851,7 @@
         var sub = document.getElementById('headerSub');
         if (state.tab === 'mes') sub.textContent = state.yearView ? 'Vista Anual 2027' : (MONTHS[state.month] + ' 2027');
         else if (state.tab === 'agenda') sub.textContent = 'Agenda 2027';
-        else if (state.tab === 'avisos') sub.textContent = 'Avisos y exportación .ics';
+        else if (state.tab === 'avisos') sub.textContent = 'Notificaciones y exportación .ics';
         else sub.textContent = 'Resumen y Puentes';
 
         var main = document.getElementById('mainContent');
@@ -1060,15 +1062,82 @@
                   '<div class="ev-title">' + esc(ev.title) + '</div>' +
                   '<div class="ev-meta">' + d + ' de ' + MONTHS[m] + ' · ' + cat.full + '</div>' +
                 '</div>' +
+                '<button type="button" class="act-btn" data-notif-key="' + key + '" data-notif-id="' + ev.id + '" aria-label="Enviar notificación de este evento" title="Enviar notificación">🔔</button>' +
               '</div>';
             }
           }
         }
 
+        var sup = getNotifSupport();
+        var statusTxt = '';
+        var statusColor = 'var(--muted)';
+        var helpTxt = '';
+        if (!sup.supported) {
+          statusTxt = sup.isIOS && !sup.isStandalone ? 'Requiere Pantalla de inicio (iPhone)' : 'No disponible en este navegador';
+          statusColor = 'var(--c-dl)';
+          helpTxt = sup.isIOS
+            ? 'En iPhone, pulsa Compartir (□↑) → «Añadir a pantalla de inicio» y abre la app desde ese icono para activar notificaciones.'
+            : 'Este navegador no soporta la API de notificaciones web.';
+        } else if (sup.permission === 'granted') {
+          statusTxt = 'Activadas';
+          statusColor = 'var(--c-vac)';
+          helpTxt = 'Los envíos inmediatos o programados mientras la web/app esté abierta aparecerán como notificación del sistema.';
+        } else if (sup.permission === 'denied') {
+          statusTxt = 'Bloqueadas en el navegador';
+          statusColor = 'var(--c-festivo)';
+          helpTxt = 'Habilita el permiso de notificaciones en los ajustes del navegador o del sitio para poder enviarlas.';
+        } else {
+          statusTxt = 'Permiso pendiente';
+          statusColor = 'var(--c-dl)';
+          helpTxt = 'Pulsa «Activar notificaciones» o envía una para conceder el permiso.';
+        }
+
+        var delayOpts = [
+          ['0', 'Ahora mismo'],
+          ['5', 'En 5 segundos'],
+          ['15', 'En 15 segundos'],
+          ['60', 'En 1 minuto'],
+          ['300', 'En 5 minutos'],
+          ['900', 'En 15 minutos']
+        ];
+        var delayHtml = '';
+        for (var di = 0; di < delayOpts.length; di++) {
+          var sel = state.notifPrefs.draftDelay === delayOpts[di][0] ? ' selected' : '';
+          delayHtml += '<option value="' + delayOpts[di][0] + '"' + sel + '>' + delayOpts[di][1] + '</option>';
+        }
+
         return '' +
           '<div class="card card-pad" style="display:flex;flex-direction:column;gap:10px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<strong style="font-size:16px;">🔔 Notificaciones (PWA / Navegador)</strong>' +
+              '<span style="font-size:12px;font-weight:700;color:' + statusColor + ';">● ' + esc(statusTxt) + '</span>' +
+            '</div>' +
+            '<p style="font-size:13px;color:var(--muted);line-height:1.45;">' + esc(helpTxt) + '</p>' +
+            (sup.supported && sup.permission !== 'granted'
+              ? '<button type="button" class="btn-primary" id="btnRequestNotif">🔔 Activar notificaciones</button>'
+              : '') +
+            '<div>' +
+              '<label class="lbl" for="notifTitle">Título de la notificación</label>' +
+              '<input id="notifTitle" class="inp" type="text" placeholder="Recordatorio Calendario 2027" value="' + esc(state.notifPrefs.draftTitle) + '" />' +
+            '</div>' +
+            '<div>' +
+              '<label class="lbl" for="notifBody">Mensaje</label>' +
+              '<input id="notifBody" class="inp" type="text" placeholder="Escribe el aviso que quieres mandar..." value="' + esc(state.notifPrefs.draftBody) + '" />' +
+            '</div>' +
+            '<div>' +
+              '<label class="lbl" for="notifDelay">Cuándo enviarla (con la web/app abierta)</label>' +
+              '<select id="notifDelay" class="inp">' + delayHtml + '</select>' +
+            '</div>' +
+            '<button type="button" class="btn-primary" id="btnSendNotif">📨 Enviar notificación' + (state.pendingTimers > 0 ? ' (' + state.pendingTimers + ' en cola)' : '') + '</button>' +
+            '<button type="button" class="btn-sec" id="btnCheckTodayNotif">📅 Notificar hoy / próximo evento con aviso</button>' +
+            '<label style="display:flex;align-items:center;gap:10px;min-height:40px;font-size:13px;font-weight:600;color:var(--muted);">' +
+              '<input id="chkAutoNotif" type="checkbox"' + (state.notifPrefs.autoOpen ? ' checked' : '') + ' style="width:18px;height:18px;" />' +
+              '<span>Avisar al abrir la app de eventos de hoy y mañana</span>' +
+            '</label>' +
+          '</div>' +
+          '<div class="card card-pad" style="display:flex;flex-direction:column;gap:10px;">' +
             '<strong style="font-size:16px;">📲 Exportar avisos al iPhone (.ics)</strong>' +
-            '<p style="font-size:13px;color:var(--muted);line-height:1.45;">Incluye alarmas VALARM a las 20:00 de la víspera y a las 09:00 del mismo día para el Calendario nativo de iPhone.</p>' +
+            '<p style="font-size:13px;color:var(--muted);line-height:1.45;">Para recibir alarmas en el iPhone incluso con la app cerrada: incluye VALARM a las 20:00 de la víspera y 09:00 del mismo día en Calendario.</p>' +
             '<button type="button" class="btn-primary" data-ics="all">📅 Exportar Todo 2027 (.ics)</button>' +
             '<div class="row2">' +
               '<button type="button" class="btn-sec" style="color:var(--c-cumple);" data-ics="cumple">🎂 Solo Cumples (.ics)</button>' +
@@ -1302,7 +1371,59 @@
         showToast('📅 ' + total + ' eventos exportados (.ics)');
       }
 
-      function playTestSound() {
+      var swRegPromise = null;
+      function registerServiceWorker() {
+        if (!('serviceWorker' in navigator)) return null;
+        if (!swRegPromise) {
+          swRegPromise = navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () { return null; });
+        }
+        return swRegPromise;
+      }
+
+      function getNotifSupport() {
+        var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        var isStandalone = false;
+        try {
+          isStandalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        } catch (e) {}
+        var supported = 'Notification' in window;
+        return {
+          supported: supported,
+          permission: supported ? Notification.permission : 'unsupported',
+          isIOS: isIOS,
+          isStandalone: isStandalone
+        };
+      }
+
+      function requestNotifPermission(onResult) {
+        var sup = getNotifSupport();
+        if (!sup.supported) {
+          showToast(sup.isIOS ? 'Añade la web a Pantalla de inicio en iPhone para usar notificaciones' : 'Tu navegador no soporta notificaciones');
+          if (onResult) onResult('unsupported');
+          return;
+        }
+        if (sup.permission === 'granted') {
+          if (onResult) onResult('granted');
+          return;
+        }
+        try {
+          var res = Notification.requestPermission(function (perm) {
+            render();
+            if (onResult) onResult(perm);
+          });
+          if (res && typeof res.then === 'function') {
+            res.then(function (perm) {
+              render();
+              if (onResult) onResult(perm);
+            });
+          }
+        } catch (e) {
+          showToast('No se pudo solicitar permiso de notificaciones');
+          if (onResult) onResult('denied');
+        }
+      }
+
+      function playChime() {
         try {
           var Ctx = window.AudioContext || window.webkitAudioContext;
           if (Ctx) {
@@ -1319,6 +1440,132 @@
             osc.stop(ctx.currentTime + 0.35);
           }
         } catch (e) {}
+      }
+
+      function dispatchBrowserNotification(title, body, tag) {
+        var t = title || 'Calendario 2027';
+        var opts = {
+          body: body || 'Recordatorio del calendario',
+          icon: './icon-192.png',
+          badge: './icon-192.png',
+          tag: tag || ('cal2027-' + Date.now()),
+          renotify: true
+        };
+        playChime();
+        var fallbackShow = function () {
+          try {
+            var n = new Notification(t, opts);
+            n.onclick = function () { try { window.focus(); n.close(); } catch (e) {} };
+            return true;
+          } catch (e) {
+            showToast('🔔 ' + t + ': ' + opts.body);
+            return false;
+          }
+        };
+        if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+          var done = false;
+          var guard = setTimeout(function () {
+            if (!done) { done = true; fallbackShow(); }
+          }, 1200);
+          navigator.serviceWorker.ready.then(function (reg) {
+            if (done) return;
+            done = true;
+            clearTimeout(guard);
+            if (reg && typeof reg.showNotification === 'function') {
+              return reg.showNotification(t, opts).catch(fallbackShow);
+            }
+            fallbackShow();
+          }, function () {
+            if (!done) { done = true; clearTimeout(guard); fallbackShow(); }
+          });
+        } else {
+          fallbackShow();
+        }
+      }
+
+      function sendOrScheduleNotification(title, body, delaySec, tag) {
+        var t = (title || '').trim() || 'Recordatorio Calendario 2027';
+        var b = (body || '').trim() || 'Tienes un aviso del calendario.';
+        var sec = Math.max(0, Number(delaySec) || 0);
+        requestNotifPermission(function (perm) {
+          if (perm !== 'granted') {
+            if (perm === 'denied') showToast('⛔ Notificaciones bloqueadas en el navegador');
+            return;
+          }
+          if (sec === 0) {
+            dispatchBrowserNotification(t, b, tag);
+            showToast('🔔 Notificación enviada');
+          } else {
+            state.pendingTimers++;
+            render();
+            showToast('⏱️ Programada en ' + (sec >= 60 ? (sec / 60) + ' min' : sec + ' s') + ' (mantén la app abierta)');
+            setTimeout(function () {
+              state.pendingTimers = Math.max(0, state.pendingTimers - 1);
+              dispatchBrowserNotification(t, b, tag);
+              if (state.tab === 'avisos') render();
+            }, sec * 1000);
+          }
+        });
+      }
+
+      function localDateKey(dt) {
+        return fmtKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      }
+
+      function findNextAlarmEvent(fromKey) {
+        var keys = Object.keys(state.data.events).sort();
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          if (k < fromKey) continue;
+          var list = state.data.events[k] || [];
+          for (var j = 0; j < list.length; j++) {
+            if (list[j].alarm) return { key: k, ev: list[j] };
+          }
+        }
+        return null;
+      }
+
+      function checkUpcomingEventNotifications(manual) {
+        var sup = getNotifSupport();
+        if (!manual && (!sup.supported || sup.permission !== 'granted')) return;
+        var now = new Date();
+        var todayKey = localDateKey(now);
+        if (!manual && state.notifPrefs.lastAutoDate === todayKey) return;
+
+        var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        var tomorrowKey = localDateKey(tomorrow);
+        var hits = [];
+        [todayKey, tomorrowKey].forEach(function (k, idx) {
+          var list = state.data.events[k] || [];
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].alarm) hits.push((idx === 0 ? 'Hoy: ' : 'Mañana: ') + list[i].title);
+          }
+        });
+
+        if (hits.length) {
+          state.notifPrefs.lastAutoDate = todayKey;
+          saveNotifPrefs();
+          var body = hits.slice(0, 4).join(' · ') + (hits.length > 4 ? ' (+' + (hits.length - 4) + ' más)' : '');
+          if (manual) sendOrScheduleNotification('Calendario 2027 · Avisos', body, 0, 'cal2027-upcoming');
+          else dispatchBrowserNotification('Calendario 2027 · Avisos', body, 'cal2027-upcoming-' + todayKey);
+        } else if (manual) {
+          var next = findNextAlarmEvent(todayKey);
+          if (next) {
+            var p = parseKey(next.key);
+            sendOrScheduleNotification(
+              'Próximo aviso · ' + p.d + ' ' + MONTHS[p.m],
+              next.ev.title,
+              0,
+              'cal2027-next-' + next.ev.id
+            );
+          } else {
+            showToast('No hay eventos con aviso activo');
+          }
+        }
+      }
+
+      function playTestSound() {
+        playChime();
         showToast('🔔 ¡Aviso de prueba funcionando!');
       }
 
@@ -1347,15 +1594,13 @@
       document.addEventListener('DOMContentLoaded', function () {
         try {
           loadState();
-          applyTheme();
+          registerServiceWorker();
           render();
+          if (state.notifPrefs.autoOpen) {
+            setTimeout(function () { checkUpcomingEventNotifications(false); }, 600);
+          }
 
           // Botones de cabecera
-          document.getElementById('btnTheme').addEventListener('click', function () {
-            state.dark = !state.dark;
-            safeSet(THEME_KEY, state.dark ? 'dark' : 'light');
-            applyTheme();
-          });
           document.getElementById('btnYear').addEventListener('click', function () {
             if (state.tab !== 'mes') { state.tab = 'mes'; state.yearView = true; }
             else state.yearView = !state.yearView;
@@ -1426,6 +1671,37 @@
               state.yearView = false;
               render();
               window.scrollTo(0, 0);
+            } else if (btn.id === 'btnRequestNotif') {
+              requestNotifPermission(function (perm) {
+                if (perm === 'granted') {
+                  dispatchBrowserNotification('Calendario 2027', 'Notificaciones activadas correctamente.', 'cal2027-enabled');
+                  showToast('✅ Notificaciones activadas');
+                } else if (perm === 'denied') {
+                  showToast('⛔ Permiso denegado en el navegador');
+                }
+              });
+            } else if (btn.id === 'btnSendNotif') {
+              var nt = document.getElementById('notifTitle');
+              var nb = document.getElementById('notifBody');
+              var nd = document.getElementById('notifDelay');
+              sendOrScheduleNotification(nt ? nt.value : '', nb ? nb.value : '', nd ? nd.value : 0);
+            } else if (btn.id === 'btnCheckTodayNotif') {
+              checkUpcomingEventNotifications(true);
+            } else if (btn.hasAttribute('data-notif-key')) {
+              var nk = btn.getAttribute('data-notif-key');
+              var nid = btn.getAttribute('data-notif-id');
+              var nlist = state.data.events[nk] || [];
+              var nev = nlist.find(function (x) { return x.id === nid; });
+              if (nev) {
+                var np = parseKey(nk);
+                var ncat = CATS[nev.type] || CATS.otro;
+                sendOrScheduleNotification(
+                  ncat.icon + ' ' + np.d + ' de ' + MONTHS[np.m] + ' 2027',
+                  nev.title + ' (' + ncat.full + ')',
+                  0,
+                  'cal2027-ev-' + nev.id
+                );
+              }
             } else if (btn.id === 'btnTestSound') {
               playTestSound();
             } else if (btn.id === 'btnExportJSON') {
@@ -1451,6 +1727,23 @@
               render();
               var inp = document.getElementById('agendaSearch');
               if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+            } else if (e.target.id === 'notifTitle') {
+              state.notifPrefs.draftTitle = e.target.value;
+              saveNotifPrefs();
+            } else if (e.target.id === 'notifBody') {
+              state.notifPrefs.draftBody = e.target.value;
+              saveNotifPrefs();
+            }
+          });
+
+          document.getElementById('mainContent').addEventListener('change', function (e) {
+            if (e.target.id === 'notifDelay') {
+              state.notifPrefs.draftDelay = e.target.value;
+              saveNotifPrefs();
+            } else if (e.target.id === 'chkAutoNotif') {
+              state.notifPrefs.autoOpen = !!e.target.checked;
+              saveNotifPrefs();
+              showToast(state.notifPrefs.autoOpen ? 'Avisos al abrir activados' : 'Avisos al abrir desactivados');
             }
           });
 
