@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Calendario 2027 · iPhone 17 Pro Max</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Cal 2027" />
+  <meta id="metaTheme" name="theme-color" content="#F2F2F7" />
+
+  <style>
+    /* =========================================================
+       1. VARIABLES DE TEMA (CLARO POR DEFECTO ANTI-PANTALLA NEGRA)
+       ========================================================= */
+    :root {
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --elev: #EFEFF4;
+      --text: #1C1C1E;
+      --muted: #6C6C70;
+      --border: #E5E5EA;
+      --header-bg: rgba(242, 242, 247, 0.92);
+      --accent: #007AFF;
+      --c-dl: #F97316;
+      --c-vac: #16A34A;
+      --c-cumple: #EC4899;
+      --c-festivo: #EF4444;
+      --c-otro: #3B82F6;
+      --c-dl-bg: rgba(249, 115, 22, 0.14);
+      --c-vac-bg: rgba(22, 163, 74, 0.14);
+      --c-cumple-bg: rgba(236, 72, 153, 0.14);
+      --c-festivo-bg: rgba(239, 68, 68, 0.14);
+      --c-otro-bg: rgba(59, 130, 246, 0.14);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body.dark {
+      --bg: #131419;
+      --card: #1E2028;
+      --elev: #282B36;
+      --text: #F3F4F6;
+      --muted: #9CA3AF;
+      --border: #2F3340;
+      --header-bg: rgba(19, 20, 25, 0.92);
+      --accent: #0A84FF;
+    }
+
+    /* =========================================================
+       2. BASE Y SCROLL NATURAL (SIN OVERFLOW:HIDDEN NI 100VH FIJO)
+       ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); color: var(--text); }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 16px;
+      color: var(--text);
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: calc(90px + var(--safe-bottom));
+      background: var(--bg);
+    }
+
+    /* Banner de error visible por si algo fallara */
+    #errorBanner {
+      display: none;
+      background: #EF4444;
+      color: #FFFFFF;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* =========================================================
+       3. CABECERA FIJA SUPERIOR
+       ========================================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding-top: var(--safe-top);
+      background: var(--header-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      min-height: 58px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .header-btns { display: flex; align-items: center; gap: 8px; }
+    .h-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .h-btn.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .h-add {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 24px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================
+       4. CONTENIDO Y TARJETAS
+       ========================================================= */
+    .content {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .card-pad { padding: 14px; }
+    .sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 4px 6px;
+    }
+
+    /* =========================================================
+       5. VISTA MES Y CUADRÍCULA
+       ========================================================= */
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .nav-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 22px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .month-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+
+    .pills-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .pills-row::-webkit-scrollbar { display: none; }
+    .pill {
+      min-height: 36px;
+      padding: 0 13px;
+      border-radius: 99px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+
+    .cal-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 6px;
+      user-select: none;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: 24px repeat(7, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .wd {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 6px;
+    }
+    .wd.sun { color: var(--c-festivo); }
+    .iso-w {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      opacity: 0.7;
+    }
+    .day-cell {
+      min-height: 50px;
+      border-radius: 10px;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      border: 2px solid transparent;
+    }
+    .day-cell.vac-bg { background: var(--c-vac-bg); }
+    .day-cell.dl-bg { background: var(--c-dl-bg); }
+    .day-cell.selected { border-color: var(--accent); background: var(--elev); }
+    .day-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .day-cell.sun .day-num, .day-cell.fest .day-num { color: var(--c-festivo); }
+    .day-cell.selected .day-num { background: var(--accent); color: #FFFFFF; }
+    .dots { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    /* Vista Anual */
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .mini-m {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: left;
+    }
+    .mini-m-title { font-size: 14px; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+    .mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+    .mini-d { font-size: 10px; font-weight: 600; height: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 4px; }
+    .mini-dot { width: 3.5px; height: 3.5px; border-radius: 50%; margin-top: 1px; }
+
+    /* Botones rápidos y lista de eventos */
+    .quick-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .q-btn {
+      min-height: 44px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .ev-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ev-row:last-child { border-bottom: none; }
+    .ev-bar { width: 4px; height: 34px; border-radius: 99px; flex-shrink: 0; }
+    .ev-info { flex: 1; min-width: 0; cursor: pointer; }
+    .ev-title { font-size: 15px; font-weight: 600; word-break: break-word; }
+    .ev-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .act-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--elev);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .note-box { width: 100%; min-height: 76px; padding: 12px; resize: vertical; line-height: 1.4; }
+
+    /* Botones grandes */
+    .btn-primary {
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .btn-sec {
+      width: 100%;
+      min-height: 44px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--elev);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .kpi-n { font-size: 26px; font-weight: 800; }
+    .kpi-l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .list-row {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      text-align: left;
+    }
+    .list-row:last-child { border-bottom: none; }
+
+    /* =========================================================
+       6. BARRA INFERIOR FIJA ESTILO iOS
+       ========================================================= */
+    .tabbar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 40;
+      padding-bottom: var(--safe-bottom);
+      background: var(--header-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+    }
+    .tabbar-inner {
+      height: 62px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tab-btn.active { color: var(--accent); }
+    .tab-ico { font-size: 20px; line-height: 1; }
+
+    /* =========================================================
+       7. MODAL BOTTOM SHEET Y TOAST
+       ========================================================= */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      padding-bottom: calc(16px + var(--safe-bottom));
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .sheet-hdr {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sheet-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .lbl { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .inp { width: 100%; padding: 11px 12px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .cat-btn {
+      min-height: 52px;
+      border-radius: 10px;
+      background: var(--elev);
+      border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .cat-btn.active { border-color: var(--text); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(74px + var(--safe-bottom));
+      width: calc(100% - 24px);
+      max-width: 456px;
+      z-index: 95;
+      background: var(--text);
+      color: var(--bg);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div id="errorBanner"></div>
+
+  <div class="app">
+    <header class="header">
+      <div class="header-inner">
+        <div>
+          <div class="brand-title">Calendario 2027</div>
+          <div id="headerSub" class="brand-sub">Enero 2027</div>
+        </div>
+        <div class="header-btns">
+          <button id="btnYear" class="h-btn" type="button">Año</button>
+          <button id="btnTheme" class="h-btn" type="button" aria-label="Cambiar tema">🌙</button>
+          <button id="btnAddTop" class="h-add" type="button" aria-label="Nuevo evento">+</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="mainContent" class="content"></main>
+
+    <nav class="tabbar" aria-label="Navegación">
+      <div class="tabbar-inner">
+        <button class="tab-btn active" data-tab="mes" type="button">
+          <span class="tab-ico">📅</span><span>Mes</span>
+        </button>
+        <button class="tab-btn" data-tab="agenda" type="button">
+          <span class="tab-ico">📋</span><span>Agenda</span>
+        </button>
+        <button class="tab-btn" data-tab="avisos" type="button">
+          <span class="tab-ico">🔔</span><span>Avisos</span>
+        </button>
+        <button class="tab-btn" data-tab="resumen" type="button">
+          <span class="tab-ico">📊</span><span>Resumen</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL AÑADIR / EDITAR EVENTO -->
+  <div id="eventModal" class="modal-bg">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <button id="btnCancelSheet" type="button" style="color:var(--muted);font-weight:600;min-height:44px;padding:0 6px;">Cancelar</button>
+        <strong id="sheetTitle" style="font-size:16px;">Nuevo evento</strong>
+        <button id="btnSaveSheet" type="button" style="color:var(--accent);font-weight:700;min-height:44px;padding:0 6px;">Guardar</button>
+      </div>
+      <div class="sheet-body">
+        <div>
+          <label class="lbl" for="fTitle">Título</label>
+          <input id="fTitle" class="inp" type="text" placeholder="Ej: DL, Cumple de..., Vacaciones..." />
+        </div>
+        <div>
+          <span class="lbl">Categoría</span>
+          <div id="catPicker" class="cat-grid"></div>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="fStart">Fecha inicio</label>
+            <input id="fStart" class="inp" type="date" min="2027-01-01" max="2027-12-31" />
+          </div>
+          <div>
+            <label class="lbl" for="fEnd">Fecha fin (opcional)</label>
+            <input id="fEnd" class="inp" type="date" min="2027-01-01" max="2027-12-31" />
+          </div>
+        </div>
+        <label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600;">
+          <input id="fAlarm" type="checkbox" checked style="width:20px;height:20px;" />
+          <span>Activar aviso (para exportar .ics)</span>
+        </label>
+        <button id="btnDeleteSheet" class="btn-sec" type="button" style="display:none;color:var(--c-festivo);">🗑️ Eliminar evento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAR RESTAURACIÓN -->
+  <div id="resetModal" class="modal-bg">
+    <div class="sheet">
+      <div class="sheet-body" style="text-align:center;">
+        <strong style="font-size:17px;">Restaurar datos originales de 2027</strong>
+        <p style="font-size:14px;color:var(--muted);">Se volverán a cargar todos los eventos y notas originales de 2027.</p>
+        <button id="btnConfirmReset" class="btn-primary" type="button" style="background:var(--c-festivo);">Sí, restaurar 2027</button>
+        <button id="btnCancelReset" class="btn-sec" type="button">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <input id="importFile" type="file" accept=".json,application/json" style="display:none;" />
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         1. ALMACENAMIENTO SEGURO CON RESPALDO EN MEMORIA
+         --------------------------------------------------------- */
+      var memStore = {};
+      function safeGet(key) {
+        try {
+          var v = window.localStorage.getItem(key);
+          return v !== null ? v : (memStore[key] || null);
+        } catch (e) {
+          return memStore[key] || null;
+        }
+      }
+      function safeSet(key, val) {
+        memStore[key] = val;
+        try { window.localStorage.setItem(key, val); } catch (e) {}
+      }
+
+      /* ---------------------------------------------------------
+         2. CONSTANTES Y DATOS EXACTOS DE 2027
+         --------------------------------------------------------- */
+      var YEAR = 2027;
+      var DATA_KEY = 'cal2027_ios_stable_data_v1';
+      var THEME_KEY = 'cal2027_ios_stable_theme_v1';
+
+      var MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      var MONTHS_S = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      var DAYS_S = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+      var DAYS_F = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+      var CATS = {
+        dl:      { label: 'DL',      full: 'Día Libre',       color: '#F97316', icon: '🟠' },
+        vac:     { label: 'Vac.',    full: 'Vacaciones',      color: '#16A34A', icon: '🌴' },
+        cumple:  { label: 'Cumple',  full: 'Cumple / Aniv.',  color: '#EC4899', icon: '🎂' },
+        festivo: { label: 'Festivo', full: 'Festivo',         color: '#EF4444', icon: '🎉' },
+        otro:    { label: 'Otro',    full: 'Otro / Nota',     color: '#3B82F6', icon: '📌' }
+      };
+
+      function fmtKey(y, m, d) {
+        return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      }
+      function parseKey(k) {
+        var p = k.split('-');
+        return { y: Number(p[0]), m: Number(p[1]) - 1, d: Number(p[2]) };
+      }
+      function keyToDate(k) {
+        var o = parseKey(k);
+        return new Date(o.y, o.m, o.d);
+      }
+      function monIndex(dt) { return (dt.getDay() + 6) % 7; }
+      function getISOWeek(date) {
+        var d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+        var dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      }
+      function esc(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function buildDefaultData() {
+        var events = {};
+        var seq = 1;
+        function add(key, type, title) {
+          if (!events[key]) events[key] = [];
+          events[key].push({ id: 'e' + (seq++), type: type, title: title, alarm: true });
+        }
+        function addRange(m, d1, d2, type, title) {
+          for (var d = d1; d <= d2; d++) add(fmtKey(YEAR, m, d), type, title);
+        }
+
+        // ENERO 2027
+        add('2027-01-01', 'festivo', 'Año Nuevo');
+        add('2027-01-02', 'dl', 'Día libre por vacaciones Invierno');
+        add('2027-01-03', 'cumple', 'Cumple de Esther (Mamá)');
+        add('2027-01-06', 'festivo', 'Reyes / Epifanía');
+        add('2027-01-06', 'dl', 'Día libre');
+        add('2027-01-14', 'dl', 'DL');
+        add('2027-01-14', 'cumple', 'Cumple de Aida');
+        add('2027-01-16', 'cumple', 'Cumple de Miriam');
+        add('2027-01-22', 'dl', 'DL');
+        add('2027-01-26', 'cumple', 'Cumple de Abuela Mercedes');
+        add('2027-01-30', 'dl', 'DL');
+        add('2027-01-30', 'cumple', 'Cumple de Abuela Esther');
+
+        // FEBRERO 2027
+        add('2027-02-01', 'dl', 'DL');
+        add('2027-02-01', 'cumple', 'Cumple de Oliver');
+        add('2027-02-05', 'cumple', 'Cumple de Raquel');
+        add('2027-02-09', 'dl', 'DL');
+        add('2027-02-09', 'cumple', 'Cumple de Patricia');
+        add('2027-02-17', 'dl', 'DL');
+        add('2027-02-25', 'dl', 'DL');
+
+        // MARZO 2027
+        addRange(2, 1, 7, 'vac', 'Vacaciones Invierno');
+        add('2027-03-13', 'dl', 'DL');
+        add('2027-03-14', 'cumple', 'Cumple de María y Jorge');
+        add('2027-03-15', 'dl', 'DL');
+        add('2027-03-19', 'festivo', 'Día del Padre');
+        add('2027-03-20', 'cumple', 'Cumple de Luis (Cuñado)');
+        add('2027-03-23', 'dl', 'DL');
+        add('2027-03-25', 'festivo', 'Jueves Santo');
+        add('2027-03-25', 'cumple', 'Cumple Tío Ernesto');
+        add('2027-03-26', 'festivo', 'Viernes Santo');
+        add('2027-03-31', 'dl', 'DL');
+
+        // ABRIL 2027
+        add('2027-04-08', 'dl', 'DL');
+        add('2027-04-16', 'dl', 'DL');
+        add('2027-04-24', 'dl', 'DL');
+        add('2027-04-26', 'dl', 'DL');
+
+        // MAYO 2027
+        add('2027-05-01', 'festivo', 'Fiesta del Trabajo');
+        add('2027-05-02', 'festivo', 'Día de la Comunidad de Madrid');
+        addRange(4, 3, 9, 'vac', 'Vacaciones Invierno');
+        add('2027-05-12', 'dl', 'DL');
+        add('2027-05-13', 'cumple', 'Cumple de Ainara');
+        add('2027-05-17', 'cumple', 'Cumple de Papá y Abuelo');
+        add('2027-05-20', 'dl', 'DL');
+        add('2027-05-21', 'cumple', 'Cumple de Darius');
+        add('2027-05-28', 'dl', 'DL');
+
+        // JUNIO 2027
+        add('2027-06-05', 'dl', 'DL');
+        add('2027-06-07', 'dl', 'DL');
+        add('2027-06-15', 'dl', 'DL');
+        add('2027-06-21', 'festivo', 'Fiestas de Torrejón');
+        add('2027-06-22', 'festivo', 'Fiestas de Torrejón (Abre tienda)');
+        add('2027-06-23', 'dl', 'DL');
+        add('2027-06-23', 'cumple', 'Cumple de Félix (Cuñado)');
+        add('2027-06-26', 'cumple', 'Cumple de José (Cuñado)');
+
+        // JULIO 2027
+        add('2027-07-01', 'dl', 'DL');
+        add('2027-07-07', 'cumple', 'Cumple de Tony');
+        add('2027-07-09', 'dl', 'DL');
+        add('2027-07-12', 'cumple', 'Cumple de Sergio');
+        add('2027-07-15', 'cumple', 'Cumple de Lydia');
+        add('2027-07-17', 'dl', 'DL');
+        add('2027-07-19', 'dl', 'DL');
+        add('2027-07-27', 'dl', 'DL');
+
+        // AGOSTO 2027
+        add('2027-08-04', 'dl', 'DL');
+        add('2027-08-05', 'cumple', 'Cumple de Gerardo (Cuñado)');
+        add('2027-08-07', 'cumple', 'Cumple de Vicente (Papá de Patri)');
+        add('2027-08-12', 'dl', 'DL');
+        add('2027-08-13', 'cumple', 'Cumple de Sara');
+        add('2027-08-15', 'festivo', 'Asunción de María');
+        add('2027-08-15', 'cumple', 'Cumple de Tía Paloma');
+        add('2027-08-16', 'festivo', 'Festivo 15 de Agosto');
+        add('2027-08-16', 'cumple', 'Cumple de Osiris');
+        add('2027-08-20', 'dl', 'DL');
+        add('2027-08-24', 'cumple', 'Cumple de Virginia');
+        add('2027-08-28', 'dl', 'DL');
+        add('2027-08-30', 'dl', 'DL');
+        add('2027-08-30', 'cumple', 'Cumple de Héctor');
+
+        // SEPTIEMBRE 2027
+        addRange(8, 1, 15, 'vac', 'Vacaciones de Verano');
+        add('2027-09-20', 'cumple', 'Aniversario de Boda 24 años');
+        add('2027-09-23', 'dl', 'DL');
+
+        // OCTUBRE 2027
+        add('2027-10-01', 'dl', 'DL');
+        add('2027-10-05', 'cumple', 'Cumple Tía Esperanza');
+        add('2027-10-09', 'dl', 'DL');
+        add('2027-10-11', 'dl', 'DL');
+        add('2027-10-12', 'festivo', 'Día de la Hispanidad / Pilar');
+        add('2027-10-18', 'cumple', 'Cumple de Diana');
+        add('2027-10-19', 'dl', 'DL');
+        add('2027-10-27', 'dl', 'DL');
+
+        // NOVIEMBRE 2027
+        add('2027-11-01', 'festivo', 'Todos los Santos');
+        add('2027-11-04', 'dl', 'DL');
+        add('2027-11-11', 'cumple', 'Cumple de Esther (Hermana)');
+        add('2027-11-12', 'dl', 'DL');
+        add('2027-11-19', 'otro', 'Día pico Invierno');
+        add('2027-11-20', 'dl', 'DL');
+        add('2027-11-22', 'dl', 'DL');
+        add('2027-11-22', 'cumple', 'Cumples de Manolo y Álvaro');
+        add('2027-11-27', 'cumple', 'Cumple de Félix (Hermano)');
+        add('2027-11-30', 'dl', 'DL');
+
+        // DICIEMBRE 2027
+        add('2027-12-06', 'festivo', 'Día de la Constitución');
+        add('2027-12-08', 'festivo', 'Inmaculada Concepción');
+        add('2027-12-08', 'dl', 'DL');
+        addRange(11, 13, 19, 'vac', 'Vacaciones Invierno');
+        add('2027-12-16', 'cumple', 'Cumple de Vera');
+        add('2027-12-17', 'cumple', 'Cumple de Vane y Yoli');
+        add('2027-12-21', 'cumple', 'Cumple de David (Cuñado)');
+        add('2027-12-24', 'dl', 'DL');
+        add('2027-12-25', 'festivo', 'Navidad');
+
+        var monthNotes = {
+          2: '1ª Semana de Vacaciones de Invierno: Del 1 al 7',
+          4: '2ª Semana Vacaciones Invierno: Del 3 al 9',
+          5: 'Día 22 festivo se abre la tienda (Farmacia de Guardia)',
+          8: 'Vacaciones de Verano: Del 1 al 15',
+          11: '3ª Semana Vacaciones Invierno: Del 13 al 19'
+        };
+
+        return { events: events, monthNotes: monthNotes };
+      }
+
+      /* ---------------------------------------------------------
+         3. ESTADO GLOBAL
+         --------------------------------------------------------- */
+      var state = {
+        tab: 'mes',
+        yearView: false,
+        month: 0,
+        selectedDay: '2027-01-01',
+        agendaFilter: 'all',
+        agendaQuery: '',
+        sheetMode: 'new',
+        sheetCat: 'dl',
+        editKey: null,
+        editId: null,
+        data: null,
+        dark: false
+      };
+
+      function loadState() {
+        var raw = safeGet(DATA_KEY);
+        if (raw) {
+          try {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.events) {
+              state.data = { events: parsed.events, monthNotes: parsed.monthNotes || {} };
+            }
+          } catch (e) {}
+        }
+        if (!state.data) state.data = buildDefaultData();
+        state.dark = safeGet(THEME_KEY) === 'dark';
+      }
+
+      function saveData() {
+        safeSet(DATA_KEY, JSON.stringify(state.data));
+      }
+
+      function applyTheme() {
+        document.body.classList.toggle('dark', state.dark);
+        document.getElementById('btnTheme').textContent = state.dark ? '☀️' : '🌙';
+        document.getElementById('metaTheme').setAttribute('content', state.dark ? '#131419' : '#F2F2F7');
+      }
+
+      var toastTimer = null;
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2800);
+      }
+
+      /* ---------------------------------------------------------
+         4. RENDERIZADO DE LAS 4 PESTAÑAS
+         --------------------------------------------------------- */
+      function render() {
+        var tabs = document.querySelectorAll('.tab-btn');
+        for (var i = 0; i < tabs.length; i++) {
+          tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === state.tab);
+        }
+        document.getElementById('btnYear').classList.toggle('active', state.tab === 'mes' && state.yearView);
+
+        var sub = document.getElementById('headerSub');
+        if (state.tab === 'mes') sub.textContent = state.yearView ? 'Vista Anual 2027' : (MONTHS[state.month] + ' 2027');
+        else if (state.tab === 'agenda') sub.textContent = 'Agenda 2027';
+        else if (state.tab === 'avisos') sub.textContent = 'Avisos y exportación .ics';
+        else sub.textContent = 'Resumen y Puentes';
+
+        var main = document.getElementById('mainContent');
+        if (state.tab === 'mes') {
+          main.innerHTML = state.yearView ? renderYearView() : renderMesView();
+          if (!state.yearView) bindSwipe();
+        } else if (state.tab === 'agenda') {
+          main.innerHTML = renderAgendaView();
+        } else if (state.tab === 'avisos') {
+          main.innerHTML = renderAvisosView();
+        } else {
+          main.innerHTML = renderResumenView();
+        }
+      }
+
+      function renderMesView() {
+        var m = state.month;
+        var first = new Date(YEAR, m, 1);
+        var totalDays = new Date(YEAR, m + 1, 0).getDate();
+        var offset = monIndex(first);
+        var slots = Math.ceil((offset + totalDays) / 7) * 7;
+
+        var grid = '<div class="wd">S</div>';
+        for (var w = 0; w < 7; w++) {
+          grid += '<div class="wd' + (w === 6 ? ' sun' : '') + '">' + DAYS_S[w] + '</div>';
+        }
+
+        for (var i = 0; i < slots; i++) {
+          if (i % 7 === 0) {
+            var refD = Math.max(1, Math.min(totalDays, i - offset + 1));
+            grid += '<div class="iso-w">' + getISOWeek(new Date(YEAR, m, refD)) + '</div>';
+          }
+          var dNum = i - offset + 1;
+          if (dNum < 1 || dNum > totalDays) {
+            grid += '<div></div>';
+            continue;
+          }
+          var key = fmtKey(YEAR, m, dNum);
+          var evs = state.data.events[key] || [];
+          var isSun = (i % 7) === 6;
+          var isFest = evs.some(function (e) { return e.type === 'festivo'; });
+          var isVac = evs.some(function (e) { return e.type === 'vac'; });
+          var isDl = evs.some(function (e) { return e.type === 'dl'; });
+          var isSel = key === state.selectedDay;
+
+          var cls = 'day-cell';
+          if (isSun) cls += ' sun';
+          if (isFest) cls += ' fest';
+          if (isVac) cls += ' vac-bg';
+          else if (isDl) cls += ' dl-bg';
+          if (isSel) cls += ' selected';
+
+          var dots = '';
+          for (var j = 0; j < Math.min(evs.length, 4); j++) {
+            var c = CATS[evs[j].type] || CATS.otro;
+            dots += '<span class="dot" style="background:' + c.color + ';"></span>';
+          }
+
+          grid += '<button type="button" class="' + cls + '" data-day="' + key + '">' +
+            '<span class="day-num">' + dNum + '</span>' +
+            '<div class="dots">' + dots + '</div>' +
+            '</button>';
+        }
+
+        var pills = '';
+        for (var pm = 0; pm < 12; pm++) {
+          pills += '<button type="button" class="pill' + (pm === m ? ' active' : '') + '" data-month="' + pm + '">' + MONTHS_S[pm] + '</button>';
+        }
+
+        var sel = parseKey(state.selectedDay);
+        var selDt = new Date(sel.y, sel.m, sel.d);
+        var selTitle = DAYS_F[monIndex(selDt)] + ', ' + sel.d + ' de ' + MONTHS[sel.m] + ' de ' + YEAR;
+        var selEvs = state.data.events[state.selectedDay] || [];
+
+        var evHtml = '';
+        if (!selEvs.length) {
+          evHtml = '<div class="card-pad" style="text-align:center;color:var(--muted);font-size:14px;">Sin eventos este día.</div>';
+        } else {
+          for (var k = 0; k < selEvs.length; k++) {
+            var ev = selEvs[k];
+            var cat = CATS[ev.type] || CATS.otro;
+            evHtml += '<div class="ev-row">' +
+              '<div class="ev-bar" style="background:' + cat.color + ';"></div>' +
+              '<div class="ev-info" data-edit-key="' + state.selectedDay + '" data-edit-id="' + ev.id + '">' +
+                '<div class="ev-title">' + esc(ev.title) + '</div>' +
+                '<div class="ev-meta">' + cat.full + (ev.alarm ? ' · 🔔' : '') + '</div>' +
+              '</div>' +
+              '<button type="button" class="act-btn" data-edit-key="' + state.selectedDay + '" data-edit-id="' + ev.id + '" aria-label="Editar">✏️</button>' +
+              '<button type="button" class="act-btn" data-del-key="' + state.selectedDay + '" data-del-id="' + ev.id + '" aria-label="Borrar">🗑️</button>' +
+            '</div>';
+          }
+        }
+
+        var noteVal = state.data.monthNotes[m] || '';
+
+        return '' +
+          '<div class="month-bar">' +
+            '<button type="button" class="nav-btn" data-nav="-1" aria-label="Mes anterior">‹</button>' +
+            '<div class="month-title">' + MONTHS[m] + ' ' + YEAR + '</div>' +
+            '<button type="button" class="nav-btn" data-nav="1" aria-label="Mes siguiente">›</button>' +
+          '</div>' +
+          '<div class="pills-row">' + pills + '</div>' +
+          '<div id="calSwipe" class="cal-wrap"><div class="cal-grid">' + grid + '</div></div>' +
+          '<div class="quick-row">' +
+            '<button type="button" class="q-btn" style="color:var(--c-dl);" data-quick="dl">+ DL</button>' +
+            '<button type="button" class="q-btn" style="color:var(--c-vac);" data-quick="vac">+ Vacaciones</button>' +
+            '<button type="button" class="q-btn" style="color:var(--c-cumple);" data-newcat="cumple">+ Cumple</button>' +
+            '<button type="button" class="q-btn" style="color:var(--accent);" data-newcat="otro">+ Evento</button>' +
+          '</div>' +
+          '<div>' +
+            '<div class="sec-title">' + selTitle + '</div>' +
+            '<div class="card">' + evHtml + '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="sec-title">Nota de ' + MONTHS[m] + '</div>' +
+            '<textarea id="monthNoteInput" class="note-box" placeholder="Escribe una nota para ' + MONTHS[m] + '...">' + esc(noteVal) + '</textarea>' +
+          '</div>';
+      }
+
+      function renderYearView() {
+        var html = '<div class="year-grid">';
+        for (var m = 0; m < 12; m++) {
+          var total = new Date(YEAR, m + 1, 0).getDate();
+          var off = monIndex(new Date(YEAR, m, 1));
+          var cells = '';
+          for (var w = 0; w < 7; w++) cells += '<div style="font-size:8px;color:var(--muted);font-weight:700;">' + DAYS_S[w] + '</div>';
+          for (var e = 0; e < off; e++) cells += '<div></div>';
+          for (var d = 1; d <= total; d++) {
+            var k = fmtKey(YEAR, m, d);
+            var evs = state.data.events[k] || [];
+            var col = evs.length ? (CATS[evs[0].type] || CATS.otro).color : '';
+            cells += '<div class="mini-d"><span>' + d + '</span>' + (col ? '<span class="mini-dot" style="background:' + col + ';"></span>' : '') + '</div>';
+          }
+          html += '<button type="button" class="mini-m" data-year-m="' + m + '">' +
+            '<div class="mini-m-title">' + MONTHS[m] + '</div>' +
+            '<div class="mini-grid">' + cells + '</div>' +
+          '</button>';
+        }
+        html += '</div>';
+        return html;
+      }
+
+      function renderAgendaView() {
+        var filters = [
+          { k: 'all', l: 'Todos' },
+          { k: 'dl', l: 'DL' },
+          { k: 'vac', l: 'Vacaciones' },
+          { k: 'cumple', l: 'Cumples' },
+          { k: 'festivo', l: 'Festivos' },
+          { k: 'otro', l: 'Otros' }
+        ];
+        var chips = '';
+        for (var f = 0; f < filters.length; f++) {
+          chips += '<button type="button" class="pill' + (state.agendaFilter === filters[f].k ? ' active' : '') + '" data-afilt="' + filters[f].k + '">' + filters[f].l + '</button>';
+        }
+
+        var q = state.agendaQuery.trim().toLowerCase();
+        var sections = '';
+        for (var m = 0; m < 12; m++) {
+          var days = new Date(YEAR, m + 1, 0).getDate();
+          var rows = '';
+          for (var d = 1; d <= days; d++) {
+            var key = fmtKey(YEAR, m, d);
+            var list = state.data.events[key] || [];
+            for (var i = 0; i < list.length; i++) {
+              var ev = list[i];
+              if (state.agendaFilter !== 'all' && ev.type !== state.agendaFilter) continue;
+              if (q && ev.title.toLowerCase().indexOf(q) === -1 && MONTHS[m].toLowerCase().indexOf(q) === -1) continue;
+              var cat = CATS[ev.type] || CATS.otro;
+              rows += '<div class="ev-row">' +
+                '<div style="width:32px;text-align:center;font-weight:800;font-size:16px;">' + d + '</div>' +
+                '<div class="ev-bar" style="background:' + cat.color + ';"></div>' +
+                '<div class="ev-info" data-edit-key="' + key + '" data-edit-id="' + ev.id + '">' +
+                  '<div class="ev-title">' + esc(ev.title) + '</div>' +
+                  '<div class="ev-meta">' + cat.full + '</div>' +
+                '</div>' +
+              '</div>';
+            }
+          }
+          if (rows) {
+            sections += '<div><div class="sec-title">' + MONTHS[m] + ' ' + YEAR + '</div><div class="card">' + rows + '</div></div>';
+          }
+        }
+        if (!sections) sections = '<div class="card card-pad" style="text-align:center;color:var(--muted);">No se encontraron eventos.</div>';
+
+        return '' +
+          '<input id="agendaSearch" class="inp" type="search" placeholder="🔍 Buscar evento o mes..." value="' + esc(state.agendaQuery) + '" />' +
+          '<div class="pills-row">' + chips + '</div>' +
+          sections;
+      }
+
+      function renderAvisosView() {
+        var rows = '';
+        var count = 0;
+        for (var m = 0; m < 12; m++) {
+          var days = new Date(YEAR, m + 1, 0).getDate();
+          for (var d = 1; d <= days; d++) {
+            var key = fmtKey(YEAR, m, d);
+            var list = state.data.events[key] || [];
+            for (var i = 0; i < list.length; i++) {
+              var ev = list[i];
+              if (!ev.alarm) continue;
+              count++;
+              var cat = CATS[ev.type] || CATS.otro;
+              rows += '<div class="ev-row">' +
+                '<div class="ev-bar" style="background:' + cat.color + ';"></div>' +
+                '<div class="ev-info" data-jump="' + key + '">' +
+                  '<div class="ev-title">' + esc(ev.title) + '</div>' +
+                  '<div class="ev-meta">' + d + ' de ' + MONTHS[m] + ' · ' + cat.full + '</div>' +
+                '</div>' +
+              '</div>';
+            }
+          }
+        }
+
+        return '' +
+          '<div class="card card-pad" style="display:flex;flex-direction:column;gap:10px;">' +
+            '<strong style="font-size:16px;">📲 Exportar avisos al iPhone (.ics)</strong>' +
+            '<p style="font-size:13px;color:var(--muted);line-height:1.45;">Incluye alarmas VALARM a las 20:00 de la víspera y a las 09:00 del mismo día para el Calendario nativo de iPhone.</p>' +
+            '<button type="button" class="btn-primary" data-ics="all">📅 Exportar Todo 2027 (.ics)</button>' +
+            '<div class="row2">' +
+              '<button type="button" class="btn-sec" style="color:var(--c-cumple);" data-ics="cumple">🎂 Solo Cumples (.ics)</button>' +
+              '<button type="button" class="btn-sec" style="color:var(--c-vac);" data-ics="dl_vac">🌴 DL y Vacaciones (.ics)</button>' +
+            '</div>' +
+            '<button type="button" class="btn-sec" id="btnTestSound">🔊 Probar aviso sonoro y visual</button>' +
+          '</div>' +
+          '<div>' +
+            '<div class="sec-title">Eventos con aviso activo (' + count + ')</div>' +
+            '<div class="card">' + (rows || '<div class="card-pad" style="color:var(--muted);">Sin avisos activos.</div>') + '</div>' +
+          '</div>';
+      }
+
+      function renderResumenView() {
+        var counts = { dl: 0, vac: 0, cumple: 0, festivo: 0 };
+        var restSet = {};
+
+        Object.keys(state.data.events).forEach(function (key) {
+          var list = state.data.events[key] || [];
+          for (var i = 0; i < list.length; i++) {
+            var t = list[i].type;
+            if (counts[t] !== undefined) counts[t]++;
+            if (t === 'dl' || t === 'vac' || t === 'festivo') restSet[key] = true;
+          }
+        });
+
+        // Detector de puentes y rachas de 3+ días seguidos (Sáb/Dom + DL + Vac + Festivos)
+        var puentes = [];
+        var streak = [];
+        var cur = new Date(YEAR, 0, 1);
+        var end = new Date(YEAR, 11, 31);
+        while (cur <= end) {
+          var k = fmtKey(cur.getFullYear(), cur.getMonth(), cur.getDate());
+          var dow = cur.getDay();
+          if (dow === 0 || dow === 6 || restSet[k]) {
+            streak.push(k);
+          } else {
+            if (streak.length >= 3) puentes.push(streak);
+            streak = [];
+          }
+          cur.setDate(cur.getDate() + 1);
+        }
+        if (streak.length >= 3) puentes.push(streak);
+
+        var pHtml = '';
+        for (var p = 0; p < puentes.length; p++) {
+          var a = parseKey(puentes[p][0]);
+          var b = parseKey(puentes[p][puentes[p].length - 1]);
+          var txt = a.m === b.m
+            ? (a.d + ' al ' + b.d + ' de ' + MONTHS[a.m])
+            : (a.d + ' ' + MONTHS_S[a.m] + ' – ' + b.d + ' ' + MONTHS_S[b.m]);
+          pHtml += '<button type="button" class="list-row" data-jump="' + puentes[p][0] + '">' +
+            '<span style="font-weight:600;">' + txt + '</span>' +
+            '<span style="color:var(--c-vac);font-weight:800;">' + puentes[p].length + ' días</span>' +
+          '</button>';
+        }
+
+        return '' +
+          '<div>' +
+            '<div class="sec-title">Contadores anuales 2027</div>' +
+            '<div class="kpi-grid">' +
+              '<div class="kpi"><div class="kpi-n" style="color:var(--c-dl);">' + counts.dl + '</div><div class="kpi-l">Días Libres (DL)</div></div>' +
+              '<div class="kpi"><div class="kpi-n" style="color:var(--c-vac);">' + counts.vac + '</div><div class="kpi-l">Días de Vacaciones</div></div>' +
+              '<div class="kpi"><div class="kpi-n" style="color:var(--c-cumple);">' + counts.cumple + '</div><div class="kpi-l">Cumpleaños / Aniv.</div></div>' +
+              '<div class="kpi"><div class="kpi-n" style="color:var(--c-festivo);">' + counts.festivo + '</div><div class="kpi-l">Festivos</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="sec-title">🌉 Puentes y rachas (3+ días seguidos)</div>' +
+            '<div class="card">' + (pHtml || '<div class="card-pad" style="color:var(--muted);">Sin puentes detectados.</div>') + '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="sec-title">💾 Copias de seguridad</div>' +
+            '<div class="card">' +
+              '<button type="button" class="list-row" id="btnExportJSON"><span>Exportar copia (.json)</span><span>›</span></button>' +
+              '<button type="button" class="list-row" id="btnImportJSON"><span>Importar copia (.json)</span><span>›</span></button>' +
+              '<button type="button" class="list-row" id="btnOpenReset" style="color:var(--c-festivo);"><span>Restaurar datos originales de 2027</span><span>›</span></button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card card-pad" style="font-size:13px;color:var(--muted);line-height:1.5;">' +
+            '<strong style="color:var(--text);display:block;margin-bottom:4px;">📱 Importante para iPhone</strong>' +
+            'Si abres este archivo tocándolo en la app <em>Archivos</em>, iOS usa <strong>Vista Rápida</strong> y desactiva los botones. Ábrelo en <strong>Safari</strong> (o añádelo a tu Pantalla de Inicio desde Safari) para que funcione al 100%.' +
+          '</div>';
+      }
+
+      /* ---------------------------------------------------------
+         5. EDITOR BOTTOM SHEET Y EXPORTACIÓN .ICS / JSON
+         --------------------------------------------------------- */
+      function renderCatPicker() {
+        var html = '';
+        Object.keys(CATS).forEach(function (k) {
+          var c = CATS[k];
+          html += '<button type="button" class="cat-btn' + (state.sheetCat === k ? ' active' : '') + '" data-pickcat="' + k + '">' +
+            '<span>' + c.icon + '</span><span style="color:' + c.color + ';">' + c.label + '</span>' +
+          '</button>';
+        });
+        document.getElementById('catPicker').innerHTML = html;
+      }
+
+      function openNewSheet(cat) {
+        state.sheetMode = 'new';
+        state.sheetCat = cat || 'dl';
+        state.editKey = null;
+        state.editId = null;
+        document.getElementById('sheetTitle').textContent = 'Nuevo evento';
+        document.getElementById('fTitle').value = cat === 'cumple' ? 'Cumple de ' : '';
+        document.getElementById('fStart').value = state.selectedDay;
+        document.getElementById('fEnd').value = '';
+        document.getElementById('fAlarm').checked = true;
+        document.getElementById('btnDeleteSheet').style.display = 'none';
+        renderCatPicker();
+        document.getElementById('eventModal').classList.add('open');
+      }
+
+      function openEditSheet(key, id) {
+        var list = state.data.events[key] || [];
+        var ev = list.find(function (x) { return x.id === id; });
+        if (!ev) return;
+        state.sheetMode = 'edit';
+        state.sheetCat = ev.type;
+        state.editKey = key;
+        state.editId = id;
+        document.getElementById('sheetTitle').textContent = 'Editar evento';
+        document.getElementById('fTitle').value = ev.title;
+        document.getElementById('fStart').value = key;
+        document.getElementById('fEnd').value = '';
+        document.getElementById('fAlarm').checked = !!ev.alarm;
+        document.getElementById('btnDeleteSheet').style.display = 'block';
+        renderCatPicker();
+        document.getElementById('eventModal').classList.add('open');
+      }
+
+      function closeSheet() {
+        document.getElementById('eventModal').classList.remove('open');
+      }
+
+      function saveSheet() {
+        var title = document.getElementById('fTitle').value.trim();
+        var startKey = document.getElementById('fStart').value;
+        var endKey = document.getElementById('fEnd').value || startKey;
+        var alarm = document.getElementById('fAlarm').checked;
+        if (!title || !startKey) {
+          showToast('Escribe un título y una fecha');
+          return;
+        }
+        if (state.sheetMode === 'edit' && state.editKey && state.editId) {
+          deleteEvent(state.editKey, state.editId, true);
+        }
+        var d1 = keyToDate(startKey);
+        var d2 = keyToDate(endKey) >= d1 ? keyToDate(endKey) : d1;
+        var cur = new Date(d1);
+        var count = 0;
+        while (cur <= d2 && cur.getFullYear() === YEAR) {
+          var k = fmtKey(cur.getFullYear(), cur.getMonth(), cur.getDate());
+          if (!state.data.events[k]) state.data.events[k] = [];
+          state.data.events[k].push({
+            id: 'e' + Date.now() + '_' + count,
+            type: state.sheetCat,
+            title: title,
+            alarm: alarm
+          });
+          cur.setDate(cur.getDate() + 1);
+          count++;
+        }
+        state.selectedDay = startKey;
+        state.month = parseKey(startKey).m;
+        saveData();
+        closeSheet();
+        render();
+        showToast(count > 1 ? ('Guardado en ' + count + ' días') : 'Evento guardado');
+      }
+
+      function deleteEvent(key, id, silent) {
+        var list = (state.data.events[key] || []).filter(function (x) { return x.id !== id; });
+        if (list.length) state.data.events[key] = list;
+        else delete state.data.events[key];
+        saveData();
+        if (!silent) {
+          render();
+          showToast('Evento eliminado');
+        }
+      }
+
+      function downloadFile(content, filename, mime) {
+        var blob = new Blob([content], { type: mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportICS(mode) {
+        var lines = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//Calendario 2027//ES',
+          'CALSCALE:GREGORIAN',
+          'X-WR-CALNAME:Calendario 2027'
+        ];
+        var total = 0;
+        Object.keys(state.data.events).forEach(function (key) {
+          var list = state.data.events[key] || [];
+          var p = parseKey(key);
+          var dtStart = key.replace(/-/g, '');
+          var next = new Date(p.y, p.m, p.d + 1);
+          var dtEnd = fmtKey(next.getFullYear(), next.getMonth(), next.getDate()).replace(/-/g, '');
+          for (var i = 0; i < list.length; i++) {
+            var ev = list[i];
+            var ok = mode === 'all' || (mode === 'cumple' && ev.type === 'cumple') || (mode === 'dl_vac' && (ev.type === 'dl' || ev.type === 'vac'));
+            if (!ok) continue;
+            total++;
+            var summary = ev.title.replace(/[,;]/g, ' ');
+            lines.push('BEGIN:VEVENT');
+            lines.push('UID:' + ev.id + '@cal2027');
+            lines.push('DTSTART;VALUE=DATE:' + dtStart);
+            lines.push('DTEND;VALUE=DATE:' + dtEnd);
+            lines.push('SUMMARY:' + summary);
+            if (ev.alarm) {
+              lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Mañana: ' + summary, 'TRIGGER:-PT4H', 'END:VALARM');
+              lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Hoy: ' + summary, 'TRIGGER:PT9H', 'END:VALARM');
+            }
+            lines.push('END:VEVENT');
+          }
+        });
+        lines.push('END:VCALENDAR');
+        downloadFile(lines.join('\r\n'), 'Calendario_2027_' + mode + '.ics', 'text/calendar;charset=utf-8');
+        showToast('📅 ' + total + ' eventos exportados (.ics)');
+      }
+
+      function playTestSound() {
+        try {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) {
+            var ctx = new Ctx();
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.35);
+          }
+        } catch (e) {}
+        showToast('🔔 ¡Aviso de prueba funcionando!');
+      }
+
+      function bindSwipe() {
+        var box = document.getElementById('calSwipe');
+        if (!box) return;
+        var sx = 0, sy = 0;
+        box.addEventListener('touchstart', function (e) {
+          sx = e.changedTouches[0].clientX;
+          sy = e.changedTouches[0].clientY;
+        }, { passive: true });
+        box.addEventListener('touchend', function (e) {
+          var dx = e.changedTouches[0].clientX - sx;
+          var dy = e.changedTouches[0].clientY - sy;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+            state.month = (state.month + (dx < 0 ? 1 : 11)) % 12;
+            state.selectedDay = fmtKey(YEAR, state.month, 1);
+            render();
+          }
+        }, { passive: true });
+      }
+
+      /* ---------------------------------------------------------
+         6. DELEGACIÓN DE EVENTOS E INICIALIZACIÓN SEGURA
+         --------------------------------------------------------- */
+      document.addEventListener('DOMContentLoaded', function () {
+        try {
+          loadState();
+          applyTheme();
+          render();
+
+          // Botones de cabecera
+          document.getElementById('btnTheme').addEventListener('click', function () {
+            state.dark = !state.dark;
+            safeSet(THEME_KEY, state.dark ? 'dark' : 'light');
+            applyTheme();
+          });
+          document.getElementById('btnYear').addEventListener('click', function () {
+            if (state.tab !== 'mes') { state.tab = 'mes'; state.yearView = true; }
+            else state.yearView = !state.yearView;
+            render();
+          });
+          document.getElementById('btnAddTop').addEventListener('click', function () { openNewSheet('dl'); });
+
+          // Tab bar
+          var tabBtns = document.querySelectorAll('.tab-btn');
+          for (var i = 0; i < tabBtns.length; i++) {
+            tabBtns[i].addEventListener('click', function () {
+              state.tab = this.getAttribute('data-tab');
+              render();
+              window.scrollTo(0, 0);
+            });
+          }
+
+          // Delegación dentro de mainContent
+          document.getElementById('mainContent').addEventListener('click', function (e) {
+            var btn = e.target.closest('button, .ev-info');
+            if (!btn) return;
+
+            if (btn.hasAttribute('data-day')) {
+              state.selectedDay = btn.getAttribute('data-day');
+              render();
+            } else if (btn.hasAttribute('data-nav')) {
+              var step = Number(btn.getAttribute('data-nav'));
+              state.month = (state.month + (step > 0 ? 1 : 11)) % 12;
+              state.selectedDay = fmtKey(YEAR, state.month, 1);
+              render();
+            } else if (btn.hasAttribute('data-month')) {
+              state.month = Number(btn.getAttribute('data-month'));
+              state.selectedDay = fmtKey(YEAR, state.month, 1);
+              render();
+            } else if (btn.hasAttribute('data-year-m')) {
+              state.month = Number(btn.getAttribute('data-year-m'));
+              state.selectedDay = fmtKey(YEAR, state.month, 1);
+              state.yearView = false;
+              render();
+            } else if (btn.hasAttribute('data-quick')) {
+              var qt = btn.getAttribute('data-quick');
+              if (!state.data.events[state.selectedDay]) state.data.events[state.selectedDay] = [];
+              state.data.events[state.selectedDay].push({
+                id: 'e' + Date.now(),
+                type: qt,
+                title: qt === 'dl' ? 'DL' : 'Vacaciones',
+                alarm: true
+              });
+              saveData();
+              render();
+              showToast(qt === 'dl' ? '+ DL añadido' : '+ Vacaciones añadido');
+            } else if (btn.hasAttribute('data-newcat')) {
+              openNewSheet(btn.getAttribute('data-newcat'));
+            } else if (btn.hasAttribute('data-del-key')) {
+              deleteEvent(btn.getAttribute('data-del-key'), btn.getAttribute('data-del-id'), false);
+            } else if (btn.hasAttribute('data-edit-key')) {
+              openEditSheet(btn.getAttribute('data-edit-key'), btn.getAttribute('data-edit-id'));
+            } else if (btn.hasAttribute('data-afilt')) {
+              state.agendaFilter = btn.getAttribute('data-afilt');
+              render();
+            } else if (btn.hasAttribute('data-ics')) {
+              exportICS(btn.getAttribute('data-ics'));
+            } else if (btn.hasAttribute('data-jump')) {
+              var jk = btn.getAttribute('data-jump');
+              state.month = parseKey(jk).m;
+              state.selectedDay = jk;
+              state.tab = 'mes';
+              state.yearView = false;
+              render();
+              window.scrollTo(0, 0);
+            } else if (btn.id === 'btnTestSound') {
+              playTestSound();
+            } else if (btn.id === 'btnExportJSON') {
+              downloadFile(JSON.stringify(state.data, null, 2), 'Calendario_2027_Backup.json', 'application/json');
+              showToast('💾 Copia JSON descargada');
+            } else if (btn.id === 'btnImportJSON') {
+              document.getElementById('importFile').click();
+            } else if (btn.id === 'btnOpenReset') {
+              document.getElementById('resetModal').classList.add('open');
+            }
+          });
+
+          // Inputs dinámicos (Nota del mes y Buscador de Agenda)
+          document.getElementById('mainContent').addEventListener('input', function (e) {
+            if (e.target.id === 'monthNoteInput') {
+              var v = e.target.value;
+              if (v.trim()) state.data.monthNotes[state.month] = v;
+              else delete state.data.monthNotes[state.month];
+              saveData();
+            } else if (e.target.id === 'agendaSearch') {
+              state.agendaQuery = e.target.value;
+              var pos = e.target.selectionStart;
+              render();
+              var inp = document.getElementById('agendaSearch');
+              if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+            }
+          });
+
+          // Modal de eventos
+          document.getElementById('catPicker').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-pickcat]');
+            if (b) { state.sheetCat = b.getAttribute('data-pickcat'); renderCatPicker(); }
+          });
+          document.getElementById('btnCancelSheet').addEventListener('click', closeSheet);
+          document.getElementById('btnSaveSheet').addEventListener('click', saveSheet);
+          document.getElementById('btnDeleteSheet').addEventListener('click', function () {
+            if (state.editKey && state.editId) {
+              deleteEvent(state.editKey, state.editId, false);
+              closeSheet();
+            }
+          });
+          document.getElementById('eventModal').addEventListener('click', function (e) {
+            if (e.target === this) closeSheet();
+          });
+
+          // Modal de restaurar
+          document.getElementById('btnCancelReset').addEventListener('click', function () {
+            document.getElementById('resetModal').classList.remove('open');
+          });
+          document.getElementById('btnConfirmReset').addEventListener('click', function () {
+            state.data = buildDefaultData();
+            saveData();
+            document.getElementById('resetModal').classList.remove('open');
+            render();
+            showToast('Datos originales de 2027 restaurados');
+          });
+
+          // Importar JSON
+          document.getElementById('importFile').addEventListener('change', function (e) {
+            var file = e.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              try {
+                var p = JSON.parse(ev.target.result);
+                if (p && p.events) {
+                  state.data = { events: p.events, monthNotes: p.monthNotes || {} };
+                  saveData();
+                  render();
+                  showToast('📂 Copia importada correctamente');
+                } else {
+                  showToast('Archivo JSON no válido');
+                }
+              } catch (err) {
+                showToast('Error al leer el archivo');
+              }
+              e.target.value = '';
+            };
+            reader.readAsText(file);
+          });
+        } catch (err) {
+          var banner = document.getElementById('errorBanner');
+          banner.style.display = 'block';
+          banner.textContent = 'Error al iniciar el calendario: ' + (err && err.message ? err.message : err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
